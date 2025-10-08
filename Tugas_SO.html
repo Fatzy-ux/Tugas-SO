@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulasi Spooling Printer</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #f3f4f6; color: #222; text-align: center; padding: 20px; }
+  h1 { color: #2563eb; }
+  .queue { display: flex; justify-content: center; gap: 10px; margin-top: 20px; }
+  .doc { padding: 10px 15px; border-radius: 8px; background: #e5e7eb; border: 2px solid #9ca3af; width: 100px; }
+  .printing { background: #fde68a; border-color: #facc15; }
+  .done { background: #86efac; border-color: #22c55e; }
+  #controls button { margin: 10px; padding: 10px 15px; border: none; border-radius: 6px; background: #2563eb; color: white; cursor: pointer; }
+  #controls button:hover { background: #1e40af; }
+  #status { margin-top: 15px; font-weight: bold; }
+  #log { text-align: left; width: 60%; margin: 20px auto; background: #fff; border-radius: 10px; padding: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); height: 200px; overflow-y: auto; }
+</style>
+</head>
+<body>
+
+<h1>🖨️ Simulasi Spooling Printer</h1>
+<div id="controls">
+  <button onclick="addDocument()">Tambah Dokumen</button>
+  <button onclick="startPrinting()">Mulai</button>
+  <button onclick="pausePrinting()">Jeda</button>
+  <button onclick="resetAll()">Reset</button>
+</div>
+
+<div id="status">Status Printer: <span id="printer-status">Idle</span></div>
+
+<div class="queue" id="queue"></div>
+
+<h3>📋 Log Aktivitas</h3>
+<div id="log"></div>
+
+<script>
+let queue = [];
+let printing = false;
+let paused = false;
+let docCounter = 1;
+
+function log(msg) {
+  const logBox = document.getElementById("log");
+  const time = new Date().toLocaleTimeString();
+  logBox.innerHTML += `[${time}] ${msg}<br>`;
+  logBox.scrollTop = logBox.scrollHeight;
+}
+
+function renderQueue() {
+  const q = document.getElementById("queue");
+  q.innerHTML = "";
+  queue.forEach(doc => {
+    const div = document.createElement("div");
+    div.className = "doc " + doc.status;
+    div.innerText = doc.name + "\n(" + doc.status + ")";
+    q.appendChild(div);
+  });
+}
+
+function addDocument() {
+  const doc = { name: "Doc " + docCounter++, status: "menunggu" };
+  queue.push(doc);
+  renderQueue();
+  log(`Dokumen ${doc.name} ditambahkan ke antrian.`);
+}
+
+async function startPrinting() {
+  if (printing) return;
+  printing = true;
+  log("Printer daemon dimulai.");
+
+  while (queue.length > 0 && printing) {
+    if (paused) {
+      await new Promise(r => setTimeout(r, 500));
+      continue;
+    }
+
+    const current = queue[0];
+    current.status = "printing";
+    document.getElementById("printer-status").innerText = "Busy";
+    renderQueue();
+    log(`${current.name} sedang dicetak...`);
+
+    await new Promise(r => setTimeout(r, 2000)); // simulasi waktu cetak
+
+    current.status = "done";
+    log(`${current.name} selesai dicetak.`);
+    queue.shift();
+    renderQueue();
+  }
+
+  printing = false;
+  document.getElementById("printer-status").innerText = "Idle";
+  log("Printer selesai memproses semua dokumen.");
+}
+
+function pausePrinting() {
+  paused = !paused;
+  log(paused ? "Proses pencetakan dijeda." : "Proses pencetakan dilanjutkan.");
+}
+
+function resetAll() {
+  queue = [];
+  printing = false;
+  paused = false;
+  docCounter = 1;
+  document.getElementById("queue").innerHTML = "";
+  document.getElementById("printer-status").innerText = "Idle";
+  document.getElementById("log").innerHTML = "";
+  log("Simulasi direset.");
+}
+</script>
+
+</body>
+</html>
